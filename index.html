@@ -1,0 +1,1180 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#165dff">
+  <title>我が家のブレーカーシミュレーター</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg: #f3f6fb;
+      --panel: #ffffff;
+      --panel-2: #f8faff;
+      --text: #172033;
+      --muted: #667085;
+      --border: #d7deea;
+      --accent: #165dff;
+      --accent-soft: #e8efff;
+      --safe: #16794c;
+      --safe-soft: #e8f7ef;
+      --warn: #9a6700;
+      --warn-soft: #fff4d6;
+      --danger: #b42318;
+      --danger-soft: #feeceb;
+      --shadow: 0 10px 28px rgba(20, 32, 60, .08);
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0e1420;
+        --panel: #171f2e;
+        --panel-2: #111827;
+        --text: #eef2f8;
+        --muted: #aab4c5;
+        --border: #354055;
+        --accent: #7da2ff;
+        --accent-soft: #263758;
+        --safe: #76d9a8;
+        --safe-soft: #153b2b;
+        --warn: #f6c85f;
+        --warn-soft: #493a15;
+        --danger: #ff9189;
+        --danger-soft: #4b2222;
+        --shadow: none;
+      }
+    }
+
+    * { box-sizing: border-box; }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      margin: 0;
+      min-width: 320px;
+      background: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
+        "Noto Sans JP", sans-serif;
+      line-height: 1.55;
+    }
+
+    button, input, select { font: inherit; }
+
+    button, select, input[type="number"], input[type="text"] {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: var(--panel);
+      color: var(--text);
+    }
+
+    button {
+      cursor: pointer;
+      padding: .68rem .92rem;
+      font-weight: 650;
+    }
+
+    button:hover { filter: brightness(.98); }
+
+    button:focus-visible, input:focus-visible, select:focus-visible {
+      outline: 3px solid color-mix(in srgb, var(--accent), transparent 65%);
+      outline-offset: 2px;
+    }
+
+    .app {
+      width: min(1120px, 100%);
+      margin: 0 auto;
+      padding: 18px 14px 52px;
+    }
+
+    header {
+      display: flex;
+      gap: 16px;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: 16px;
+    }
+
+    h1 {
+      margin: 0 0 4px;
+      font-size: clamp(1.45rem, 4vw, 2.05rem);
+      line-height: 1.25;
+      letter-spacing: -.02em;
+    }
+
+    h2 {
+      margin: 0 0 12px;
+      font-size: 1.08rem;
+    }
+
+    p { margin: .35rem 0; }
+
+    .muted {
+      color: var(--muted);
+      font-size: .9rem;
+    }
+
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 16px;
+      box-shadow: var(--shadow);
+    }
+
+    .settings-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    label.field {
+      display: grid;
+      gap: 5px;
+      font-size: .9rem;
+      color: var(--muted);
+    }
+
+    label.field input, label.field select {
+      width: 100%;
+      min-width: 0;
+      padding: .72rem .76rem;
+    }
+
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+      margin: 14px 0;
+    }
+
+    .metric {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 13px;
+      box-shadow: var(--shadow);
+    }
+
+    .metric-label {
+      color: var(--muted);
+      font-size: .82rem;
+    }
+
+    .metric-value {
+      margin-top: 3px;
+      font-size: clamp(1.25rem, 4vw, 1.8rem);
+      font-weight: 780;
+      letter-spacing: -.02em;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .status {
+      border-radius: 16px;
+      padding: 14px 16px;
+      border: 1px solid transparent;
+      margin-bottom: 14px;
+    }
+
+    .status.safe {
+      color: var(--safe);
+      background: var(--safe-soft);
+      border-color: color-mix(in srgb, var(--safe), transparent 65%);
+    }
+
+    .status.warn {
+      color: var(--warn);
+      background: var(--warn-soft);
+      border-color: color-mix(in srgb, var(--warn), transparent 60%);
+    }
+
+    .status.danger {
+      color: var(--danger);
+      background: var(--danger-soft);
+      border-color: color-mix(in srgb, var(--danger), transparent 60%);
+    }
+
+    .status-title {
+      font-weight: 780;
+      font-size: 1.05rem;
+    }
+
+    .bar {
+      height: 12px;
+      overflow: hidden;
+      border-radius: 999px;
+      background: color-mix(in srgb, var(--border), transparent 25%);
+      margin-top: 9px;
+    }
+
+    .bar-fill {
+      width: 0;
+      height: 100%;
+      border-radius: inherit;
+      background: var(--safe);
+      transition: width .2s ease, background .2s ease;
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 14px 0;
+    }
+
+    .primary {
+      background: var(--accent);
+      color: white;
+      border-color: var(--accent);
+    }
+
+    @media (prefers-color-scheme: dark) {
+      .primary { color: #071022; }
+    }
+
+    .appliance-groups {
+      display: grid;
+      gap: 16px;
+    }
+
+    .group-title {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 10px;
+    }
+
+    .count {
+      color: var(--muted);
+      font-size: .85rem;
+    }
+
+    .appliance-list {
+      display: grid;
+      gap: 10px;
+    }
+
+    .appliance {
+      display: grid;
+      grid-template-columns: auto minmax(190px, 1.35fr) minmax(165px, .9fr) 112px 92px;
+      gap: 10px;
+      align-items: center;
+      border: 1px solid var(--border);
+      border-radius: 15px;
+      padding: 11px;
+      background: var(--panel-2);
+    }
+
+    .appliance.active {
+      border-color: color-mix(in srgb, var(--accent), transparent 45%);
+      background: color-mix(in srgb, var(--accent-soft), var(--panel) 45%);
+    }
+
+    .switch {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      width: 48px;
+      height: 28px;
+      flex: 0 0 auto;
+    }
+
+    .switch input {
+      position: absolute;
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .switch span {
+      width: 48px;
+      height: 28px;
+      border-radius: 999px;
+      background: #9aa4b2;
+      transition: background .18s ease;
+      position: relative;
+    }
+
+    .switch span::after {
+      content: "";
+      position: absolute;
+      top: 4px;
+      left: 4px;
+      width: 20px;
+      height: 20px;
+      background: white;
+      border-radius: 50%;
+      transition: transform .18s ease;
+      box-shadow: 0 1px 3px rgba(0,0,0,.25);
+    }
+
+    .switch input:checked + span { background: var(--accent); }
+    .switch input:checked + span::after { transform: translateX(20px); }
+
+    .switch input:focus-visible + span {
+      outline: 3px solid color-mix(in srgb, var(--accent), transparent 60%);
+      outline-offset: 2px;
+    }
+
+    .device-name {
+      font-weight: 700;
+      line-height: 1.35;
+    }
+
+    .device-meta {
+      color: var(--muted);
+      font-size: .8rem;
+      margin-top: 2px;
+    }
+
+    .appliance select, .appliance input[type="number"] {
+      width: 100%;
+      min-width: 0;
+      padding: .58rem .65rem;
+    }
+
+    .watts-wrap {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 5px;
+      align-items: center;
+    }
+
+    .unit {
+      color: var(--muted);
+      font-size: .85rem;
+    }
+
+    .current {
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+      font-size: .88rem;
+    }
+
+    details {
+      margin-top: 16px;
+      border-top: 1px solid var(--border);
+      padding-top: 12px;
+    }
+
+    summary {
+      cursor: pointer;
+      font-weight: 680;
+    }
+
+    .custom-grid {
+      display: grid;
+      grid-template-columns: 1.4fr .65fr .65fr auto;
+      gap: 8px;
+      align-items: end;
+      margin-top: 12px;
+    }
+
+    .custom-grid input, .custom-grid select {
+      width: 100%;
+      padding: .65rem .7rem;
+    }
+
+    .custom-items {
+      display: grid;
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .custom-row {
+      display: grid;
+      grid-template-columns: auto 1fr 90px 72px auto;
+      gap: 8px;
+      align-items: center;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 9px;
+      background: var(--panel-2);
+    }
+
+    .remove {
+      color: var(--danger);
+      background: transparent;
+    }
+
+    .footnote {
+      margin-top: 18px;
+      font-size: .82rem;
+      color: var(--muted);
+    }
+
+    .small-note {
+      margin-top: 10px;
+      padding: 10px 12px;
+      border-left: 4px solid var(--warn);
+      background: var(--warn-soft);
+      color: var(--warn);
+      border-radius: 10px;
+      font-size: .85rem;
+    }
+
+    @media (max-width: 800px) {
+      header { display: block; }
+      header button { margin-top: 10px; }
+      .settings-grid { grid-template-columns: 1fr 1fr; }
+      .summary-grid { grid-template-columns: 1fr 1fr; }
+
+      .appliance {
+        grid-template-columns: auto 1fr;
+        align-items: start;
+      }
+
+      .appliance .mode,
+      .appliance .watts-wrap,
+      .appliance .current {
+        grid-column: 2;
+      }
+
+      .current { text-align: left; }
+
+      .custom-grid {
+        grid-template-columns: 1fr 1fr;
+      }
+
+      .custom-grid .wide { grid-column: 1 / -1; }
+
+      .custom-row {
+        grid-template-columns: auto 1fr auto;
+      }
+
+      .custom-row .custom-watts,
+      .custom-row .custom-voltage {
+        grid-column: 2;
+      }
+    }
+
+    @media (max-width: 460px) {
+      .settings-grid, .summary-grid { grid-template-columns: 1fr; }
+      .toolbar button { flex: 1 1 46%; }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header>
+      <div>
+        <h1>我が家のブレーカーシミュレーター</h1>
+        <p class="muted">使用する家電をONにして、同時使用の目安を確認します。</p>
+      </div>
+      <button type="button" id="resetSettings">初期値に戻す</button>
+    </header>
+
+    <section class="panel" aria-labelledby="settings-heading">
+      <h2 id="settings-heading">家の設定</h2>
+      <div class="settings-grid">
+        <label class="field">
+          契約アンペア
+          <select id="contractAmp">
+            <option value="20">20A</option>
+            <option value="30">30A</option>
+            <option value="40" selected>40A</option>
+            <option value="50">50A</option>
+            <option value="60">60A</option>
+          </select>
+        </label>
+
+        <label class="field">
+          注意を出す割合
+          <select id="warningRatio">
+            <option value="0.70">70%</option>
+            <option value="0.80" selected>80%</option>
+            <option value="0.90">90%</option>
+          </select>
+        </label>
+
+        <label class="field">
+          未登録の常時負荷
+          <input id="backgroundWatts" type="number" min="0" step="10" value="0" inputmode="numeric">
+          <span class="muted">照明・テレビなどをまとめて入力（W）</span>
+        </label>
+      </div>
+      <div class="small-note">
+        このアプリは安全側の簡易計算として「契約A × 100V」を容量の目安にしています。
+        200V機器を含む家庭の正確な判定には、分電盤の回路分けや電流バランスの確認が必要です。
+      </div>
+    </section>
+
+    <section aria-label="計算結果">
+      <div class="summary-grid">
+        <div class="metric">
+          <div class="metric-label">合計消費電力</div>
+          <div class="metric-value" id="totalWatts">0 W</div>
+        </div>
+        <div class="metric">
+          <div class="metric-label">簡易換算電流</div>
+          <div class="metric-value" id="equivalentAmp">0.0 A</div>
+        </div>
+        <div class="metric">
+          <div class="metric-label">残り容量</div>
+          <div class="metric-value" id="remainingWatts">0 W</div>
+        </div>
+        <div class="metric">
+          <div class="metric-label">使用率</div>
+          <div class="metric-value" id="usagePercent">0%</div>
+        </div>
+      </div>
+
+      <div id="statusBox" class="status safe" aria-live="polite">
+        <div class="status-title" id="statusTitle">家電を選択してください</div>
+        <div id="statusText">使用中の家電をONにすると計算します。</div>
+        <div class="bar" aria-hidden="true">
+          <div id="barFill" class="bar-fill"></div>
+        </div>
+      </div>
+    </section>
+
+    <div class="toolbar" aria-label="一括操作">
+      <button type="button" id="allOff">常時運転以外をOFF</button>
+      <button type="button" id="dinnerPreset">夕食準備</button>
+      <button type="button" id="summerPreset">冷房3台</button>
+      <button type="button" id="bathPreset">入浴・洗濯</button>
+    </div>
+
+    <section id="applianceGroups" class="appliance-groups" aria-label="家電一覧"></section>
+
+    <section class="panel" style="margin-top:16px" aria-labelledby="custom-heading">
+      <h2 id="custom-heading">家電を追加</h2>
+      <p class="muted">電気ケトルなどを追加できます。内容はこの端末のブラウザに保存されます。</p>
+
+      <div class="custom-grid">
+        <label class="field wide">
+          家電名
+          <input id="customName" type="text" placeholder="例：電気ケトル" maxlength="60">
+        </label>
+        <label class="field">
+          消費電力
+          <input id="customWatts" type="number" min="1" step="1" placeholder="1200" inputmode="numeric">
+        </label>
+        <label class="field">
+          電圧
+          <select id="customVoltage">
+            <option value="100">100V</option>
+            <option value="200">200V</option>
+          </select>
+        </label>
+        <button type="button" class="primary" id="addCustom">追加</button>
+      </div>
+
+      <div id="customItems" class="custom-items"></div>
+
+      <details>
+        <summary>この計算の注意点</summary>
+        <p class="muted">
+          エアコンは室温や設定温度により消費電力が変動し、起動時や高負荷時には定格値を超えることがあります。
+          家全体の主ブレーカーより先に、部屋やコンセントごとの分岐ブレーカーが落ちる場合もあります。
+          本アプリは目安であり、配線工事・分電盤変更・延長コード使用の安全判断には使わないでください。
+        </p>
+      </details>
+    </section>
+
+    <p class="footnote">
+      初期値は前回登録した型番と仮値をもとに設定しています。実物の銘板や取扱説明書にある「消費電力」を優先し、数値欄を修正してください。
+    </p>
+  </main>
+
+  <script>
+    "use strict";
+
+    const STORAGE_KEY = "home-breaker-simulator-v3";
+
+    const appliances = [
+      {
+        id: "ac1f",
+        location: "1階",
+        name: "1階 エアコン",
+        model: "シャープ AY-G63YX2",
+        voltage: 200,
+        modes: [
+          ["冷房・定格", 2100],
+          ["暖房・定格", 1780],
+          ["高負荷の目安", 2300]
+        ],
+        defaultMode: 0,
+        defaultOn: false,
+        note: "200V機。運転状況で変動"
+      },
+      {
+        id: "microwave",
+        location: "1階・キッチン",
+        name: "電子レンジ",
+        model: "東芝 ER-P6",
+        voltage: 100,
+        modes: [
+          ["レンジ加熱", 1430],
+          ["オーブン・ヒーター", 1220]
+        ],
+        defaultMode: 0,
+        defaultOn: false,
+        note: "食品への出力ではなく入力電力"
+      },
+      {
+        id: "fridge",
+        location: "1階・キッチン",
+        name: "冷蔵庫",
+        model: "パナソニック NR-F430V-N",
+        voltage: 100,
+        modes: [
+          ["通常運転の定格", 87],
+          ["霜取りヒーター", 174],
+          ["保守的な合算", 261]
+        ],
+        defaultMode: 0,
+        defaultOn: true,
+        note: "実際は断続運転"
+      },
+      {
+        id: "bathDryer",
+        location: "1階・浴室",
+        name: "浴室暖房換気乾燥機",
+        model: "MAX BS-161H",
+        voltage: 100,
+        modes: [
+          ["24時間換気", 16],
+          ["換気・標準", 18],
+          ["涼風・強", 50],
+          ["乾燥・標準", 1190],
+          ["暖房・強", 1250]
+        ],
+        defaultMode: 0,
+        defaultOn: true,
+        note: "モードで消費電力が大きく変化"
+      },
+      {
+        id: "toaster",
+        location: "1階・キッチン",
+        name: "オーブントースター",
+        model: "タイガー KAD-A100",
+        voltage: 100,
+        modes: [
+          ["強", 1000],
+          ["中", 750],
+          ["弱", 500],
+          ["あたため", 250]
+        ],
+        defaultMode: 0,
+        defaultOn: false,
+        note: "火力切替あり"
+      },
+      {
+        id: "riceCooker",
+        location: "1階・キッチン",
+        name: "IH炊飯ジャー",
+        model: "象印 NP-VP18E2",
+        voltage: 100,
+        modes: [
+          ["炊飯時", 1295],
+          ["保温・仮値", 30]
+        ],
+        defaultMode: 0,
+        defaultOn: false,
+        note: "保温は仮値。銘板を優先"
+      },
+      {
+        id: "washer",
+        location: "1階・洗面所",
+        name: "全自動洗濯機",
+        model: "パナソニック NA-FA8K5-W",
+        voltage: 100,
+        modes: [["洗濯時", 375]],
+        defaultMode: 0,
+        defaultOn: false,
+        note: "モーター定格の目安"
+      },
+      {
+        id: "dryer",
+        location: "1階・洗面所",
+        name: "ドライヤー",
+        model: "AC100V 1300W",
+        voltage: 100,
+        modes: [
+          ["最大", 1300],
+          ["弱・仮値", 600]
+        ],
+        defaultMode: 0,
+        defaultOn: false,
+        note: "本体表示の1300Wを使用"
+      },
+      {
+        id: "fan",
+        location: "共用",
+        name: "扇風機",
+        model: "A071TB（リモコン型番）",
+        voltage: 100,
+        modes: [
+          ["強・仮値", 48],
+          ["弱・仮値", 25]
+        ],
+        defaultMode: 0,
+        defaultOn: false,
+        note: "本体型番不明のため仮値"
+      },
+      {
+        id: "acBrother",
+        location: "2階・兄弟の部屋",
+        name: "エアコン 1台目",
+        model: "富士通ゼネラル ノクリア AS-R226T-W",
+        voltage: 100,
+        modes: [
+          ["冷房・定格", 585],
+          ["暖房・定格", 480],
+          ["暖房・最大目安", 1345]
+        ],
+        defaultMode: 0,
+        defaultOn: false,
+        note: "同型機の1台目"
+      },
+      {
+        id: "acSibling",
+        location: "2階・兄弟の部屋",
+        name: "エアコン 2台目",
+        model: "富士通ゼネラル ノクリア AS-R226T-W",
+        voltage: 100,
+        modes: [
+          ["冷房・定格", 585],
+          ["暖房・定格", 480],
+          ["暖房・最大目安", 1345]
+        ],
+        defaultMode: 0,
+        defaultOn: false,
+        note: "同型機の2台目"
+      },
+      {
+        id: "acMother",
+        location: "2階・母の部屋",
+        name: "エアコン",
+        model: "シャープ AY-H25H-W（型番推定）",
+        voltage: 100,
+        modes: [
+          ["冷房・定格", 685],
+          ["暖房・定格", 610],
+          ["暖房・最大目安", 1330]
+        ],
+        defaultMode: 0,
+        defaultOn: false,
+        note: "入力された型番から推定"
+      }
+    ];
+
+    const state = {
+      contractAmp: 40,
+      warningRatio: 0.80,
+      backgroundWatts: 0,
+      devices: {},
+      custom: []
+    };
+
+    const el = id => document.getElementById(id);
+
+    function makeDefaultDeviceState(item) {
+      return {
+        on: item.defaultOn,
+        mode: item.defaultMode,
+        watts: item.modes[item.defaultMode][1]
+      };
+    }
+
+    function resetState() {
+      state.contractAmp = 40;
+      state.warningRatio = 0.80;
+      state.backgroundWatts = 0;
+      state.devices = {};
+      appliances.forEach(item => {
+        state.devices[item.id] = makeDefaultDeviceState(item);
+      });
+      state.custom = [];
+    }
+
+    function loadState() {
+      resetState();
+
+      try {
+        const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
+        if (!saved || typeof saved !== "object") return;
+
+        state.contractAmp = [20, 30, 40, 50, 60].includes(Number(saved.contractAmp))
+          ? Number(saved.contractAmp)
+          : 40;
+
+        state.warningRatio = [0.7, 0.8, 0.9].includes(Number(saved.warningRatio))
+          ? Number(saved.warningRatio)
+          : 0.8;
+
+        state.backgroundWatts = Math.max(0, Number(saved.backgroundWatts) || 0);
+
+        appliances.forEach(item => {
+          const savedDevice = saved.devices && saved.devices[item.id];
+          if (!savedDevice) return;
+
+          const mode = Number.isInteger(Number(savedDevice.mode))
+            ? Math.max(0, Math.min(item.modes.length - 1, Number(savedDevice.mode)))
+            : item.defaultMode;
+
+          state.devices[item.id] = {
+            on: Boolean(savedDevice.on),
+            mode,
+            watts: Math.max(0, Number(savedDevice.watts) || item.modes[mode][1])
+          };
+        });
+
+        if (Array.isArray(saved.custom)) {
+          state.custom = saved.custom
+            .filter(item => item && typeof item.name === "string")
+            .map(item => ({
+              id: String(item.id || ("custom-" + Date.now() + Math.random())),
+              name: item.name.slice(0, 60),
+              watts: Math.max(0, Number(item.watts) || 0),
+              voltage: Number(item.voltage) === 200 ? 200 : 100,
+              on: Boolean(item.on)
+            }));
+        }
+      } catch (error) {
+        console.warn("保存データを読み込めませんでした。", error);
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (error) {
+        console.warn("設定を保存できませんでした。", error);
+      }
+    }
+
+    function escapeHtml(value) {
+      return String(value)
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;")
+        .replaceAll("'", "&#039;");
+    }
+
+    function renderGroups() {
+      const groups = new Map();
+
+      appliances.forEach(item => {
+        if (!groups.has(item.location)) groups.set(item.location, []);
+        groups.get(item.location).push(item);
+      });
+
+      const container = el("applianceGroups");
+      container.innerHTML = "";
+
+      groups.forEach((items, location) => {
+        const section = document.createElement("section");
+        section.className = "panel";
+
+        const heading = document.createElement("div");
+        heading.className = "group-title";
+        heading.innerHTML =
+          `<h2>${escapeHtml(location)}</h2><span class="count">${items.length}台</span>`;
+        section.appendChild(heading);
+
+        const list = document.createElement("div");
+        list.className = "appliance-list";
+
+        items.forEach(item => {
+          const device = state.devices[item.id];
+          const row = document.createElement("article");
+          row.className = "appliance" + (device.on ? " active" : "");
+          row.dataset.id = item.id;
+
+          const switchLabel = document.createElement("label");
+          switchLabel.className = "switch";
+          switchLabel.setAttribute("aria-label", item.name + "を使用");
+          switchLabel.innerHTML = `
+            <input type="checkbox" class="device-toggle" ${device.on ? "checked" : ""}>
+            <span aria-hidden="true"></span>
+          `;
+
+          const info = document.createElement("div");
+          info.innerHTML = `
+            <div class="device-name">${escapeHtml(item.name)}</div>
+            <div class="device-meta">${escapeHtml(item.model)}・${item.voltage}V</div>
+            <div class="device-meta">${escapeHtml(item.note)}</div>
+          `;
+
+          const mode = document.createElement("select");
+          mode.className = "mode";
+          mode.setAttribute("aria-label", item.name + "の運転モード");
+
+          item.modes.forEach((modeItem, index) => {
+            const option = document.createElement("option");
+            option.value = String(index);
+            option.textContent = `${modeItem[0]}（${modeItem[1]}W）`;
+            option.selected = index === device.mode;
+            mode.appendChild(option);
+          });
+
+          const wattsWrap = document.createElement("div");
+          wattsWrap.className = "watts-wrap";
+          wattsWrap.innerHTML = `
+            <input class="device-watts" type="number" min="0" step="1"
+              value="${Math.round(device.watts)}" inputmode="numeric"
+              aria-label="${escapeHtml(item.name)}の消費電力">
+            <span class="unit">W</span>
+          `;
+
+          const current = document.createElement("div");
+          current.className = "current";
+          current.textContent =
+            `${(device.watts / item.voltage).toFixed(1)}A / ${item.voltage}V`;
+
+          row.append(switchLabel, info, mode, wattsWrap, current);
+          list.appendChild(row);
+        });
+
+        section.appendChild(list);
+        container.appendChild(section);
+      });
+
+      bindDeviceEvents();
+    }
+
+    function bindDeviceEvents() {
+      document.querySelectorAll(".appliance").forEach(row => {
+        const id = row.dataset.id;
+        const item = appliances.find(appliance => appliance.id === id);
+        const toggle = row.querySelector(".device-toggle");
+        const mode = row.querySelector(".mode");
+        const watts = row.querySelector(".device-watts");
+        const current = row.querySelector(".current");
+
+        toggle.addEventListener("change", () => {
+          state.devices[id].on = toggle.checked;
+          row.classList.toggle("active", toggle.checked);
+          update();
+        });
+
+        mode.addEventListener("change", () => {
+          const modeIndex = Number(mode.value);
+          state.devices[id].mode = modeIndex;
+          state.devices[id].watts = item.modes[modeIndex][1];
+          watts.value = String(item.modes[modeIndex][1]);
+          current.textContent =
+            `${(state.devices[id].watts / item.voltage).toFixed(1)}A / ${item.voltage}V`;
+          update();
+        });
+
+        watts.addEventListener("input", () => {
+          state.devices[id].watts = Math.max(0, Number(watts.value) || 0);
+          current.textContent =
+            `${(state.devices[id].watts / item.voltage).toFixed(1)}A / ${item.voltage}V`;
+          update();
+        });
+      });
+    }
+
+    function renderCustom() {
+      const container = el("customItems");
+      container.innerHTML = "";
+
+      state.custom.forEach(item => {
+        const row = document.createElement("div");
+        row.className = "custom-row";
+        row.dataset.id = item.id;
+
+        row.innerHTML = `
+          <label class="switch" aria-label="${escapeHtml(item.name)}を使用">
+            <input type="checkbox" class="custom-toggle" ${item.on ? "checked" : ""}>
+            <span aria-hidden="true"></span>
+          </label>
+          <div>
+            <div class="device-name">${escapeHtml(item.name)}</div>
+            <div class="device-meta">追加した家電</div>
+          </div>
+          <input class="custom-watts" type="number" min="0" step="1"
+            value="${Math.round(item.watts)}"
+            aria-label="${escapeHtml(item.name)}の消費電力">
+          <select class="custom-voltage" aria-label="${escapeHtml(item.name)}の電圧">
+            <option value="100" ${item.voltage === 100 ? "selected" : ""}>100V</option>
+            <option value="200" ${item.voltage === 200 ? "selected" : ""}>200V</option>
+          </select>
+          <button type="button" class="remove">削除</button>
+        `;
+
+        row.querySelector(".custom-toggle").addEventListener("change", event => {
+          item.on = event.target.checked;
+          update();
+        });
+
+        row.querySelector(".custom-watts").addEventListener("input", event => {
+          item.watts = Math.max(0, Number(event.target.value) || 0);
+          update();
+        });
+
+        row.querySelector(".custom-voltage").addEventListener("change", event => {
+          item.voltage = Number(event.target.value) === 200 ? 200 : 100;
+          update();
+        });
+
+        row.querySelector(".remove").addEventListener("click", () => {
+          state.custom = state.custom.filter(custom => custom.id !== item.id);
+          renderCustom();
+          update();
+        });
+
+        container.appendChild(row);
+      });
+    }
+
+    function calculate() {
+      let total = Math.max(0, Number(state.backgroundWatts) || 0);
+
+      appliances.forEach(item => {
+        const device = state.devices[item.id];
+        if (device.on) total += Math.max(0, Number(device.watts) || 0);
+      });
+
+      state.custom.forEach(item => {
+        if (item.on) total += Math.max(0, Number(item.watts) || 0);
+      });
+
+      const capacity = state.contractAmp * 100;
+      const ratio = capacity > 0 ? total / capacity : 0;
+
+      return {
+        total,
+        capacity,
+        ratio,
+        remaining: capacity - total,
+        equivalentAmp: total / 100
+      };
+    }
+
+    function update() {
+      state.contractAmp = Number(el("contractAmp").value) || 40;
+      state.warningRatio = Number(el("warningRatio").value) || 0.8;
+      state.backgroundWatts =
+        Math.max(0, Number(el("backgroundWatts").value) || 0);
+
+      const result = calculate();
+
+      el("totalWatts").textContent =
+        `${Math.round(result.total).toLocaleString("ja-JP")} W`;
+      el("equivalentAmp").textContent =
+        `${result.equivalentAmp.toFixed(1)} A`;
+      el("remainingWatts").textContent =
+        `${Math.round(result.remaining).toLocaleString("ja-JP")} W`;
+      el("usagePercent").textContent =
+        `${Math.round(result.ratio * 100)}%`;
+
+      const status = el("statusBox");
+      const title = el("statusTitle");
+      const text = el("statusText");
+      const fill = el("barFill");
+
+      status.className = "status";
+      fill.style.width =
+        `${Math.min(100, Math.max(0, result.ratio * 100))}%`;
+
+      if (result.ratio >= 1) {
+        status.classList.add("danger");
+        fill.style.background = "var(--danger)";
+        title.textContent = "契約容量を超える可能性があります";
+        text.textContent =
+          `安全側の簡易計算では約${Math.abs(Math.round(result.remaining)).toLocaleString("ja-JP")}W超過です。電子レンジ、ドライヤー、浴室乾燥などの同時使用を避けてください。`;
+      } else if (result.ratio >= state.warningRatio) {
+        status.classList.add("warn");
+        fill.style.background = "var(--warn)";
+        title.textContent = "注意が必要です";
+        text.textContent =
+          `残りは約${Math.round(result.remaining).toLocaleString("ja-JP")}Wです。エアコンの負荷上昇も考え、消費電力の大きい家電を追加しない方が安全です。`;
+      } else {
+        status.classList.add("safe");
+        fill.style.background = "var(--safe)";
+        title.textContent =
+          result.total === 0 ? "家電を選択してください" : "現在は安全圏の目安です";
+        text.textContent =
+          `残りは約${Math.round(result.remaining).toLocaleString("ja-JP")}Wです。未登録家電や起動時の変動があるため、余裕を残してください。`;
+      }
+
+      saveState();
+    }
+
+    function setPreset(ids) {
+      appliances.forEach(item => {
+        state.devices[item.id].on = item.defaultOn || ids.includes(item.id);
+      });
+      renderGroups();
+      update();
+    }
+
+    el("contractAmp").addEventListener("change", update);
+    el("warningRatio").addEventListener("change", update);
+    el("backgroundWatts").addEventListener("input", update);
+
+    el("allOff").addEventListener("click", () => setPreset([]));
+
+    el("dinnerPreset").addEventListener("click", () => {
+      setPreset(["microwave", "toaster", "riceCooker"]);
+    });
+
+    el("summerPreset").addEventListener("click", () => {
+      setPreset(["ac1f", "acBrother", "acSibling"]);
+    });
+
+    el("bathPreset").addEventListener("click", () => {
+      setPreset(["washer", "dryer", "bathDryer"]);
+      state.devices.bathDryer.mode = 3;
+      state.devices.bathDryer.watts = appliances
+        .find(item => item.id === "bathDryer").modes[3][1];
+      renderGroups();
+      update();
+    });
+
+    el("addCustom").addEventListener("click", () => {
+      const name = el("customName").value.trim();
+      const watts = Number(el("customWatts").value);
+      const voltage = Number(el("customVoltage").value) === 200 ? 200 : 100;
+
+      if (!name || !Number.isFinite(watts) || watts <= 0) {
+        alert("家電名と、0より大きい消費電力を入力してください。");
+        return;
+      }
+
+      state.custom.push({
+        id: "custom-" + Date.now(),
+        name: name.slice(0, 60),
+        watts,
+        voltage,
+        on: true
+      });
+
+      el("customName").value = "";
+      el("customWatts").value = "";
+      renderCustom();
+      update();
+    });
+
+    el("resetSettings").addEventListener("click", () => {
+      const confirmed = confirm("保存した設定と追加家電を初期値に戻しますか？");
+      if (!confirmed) return;
+
+      localStorage.removeItem(STORAGE_KEY);
+      resetState();
+      initializeControls();
+      renderGroups();
+      renderCustom();
+      update();
+    });
+
+    function initializeControls() {
+      el("contractAmp").value = String(state.contractAmp);
+      el("warningRatio").value = String(state.warningRatio);
+      el("backgroundWatts").value = String(state.backgroundWatts);
+    }
+
+    loadState();
+    initializeControls();
+    renderGroups();
+    renderCustom();
+    update();
+  </script>
+</body>
+</html>
